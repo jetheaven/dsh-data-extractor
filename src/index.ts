@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
 export const name = 'data-extractor'
 export const inject = ['tools', 'llm']
@@ -94,6 +95,26 @@ function formatOutput(data: unknown, format: string): string {
   return JSON.stringify(data, null, 2)
 }
 
+async function callLlm(ctx: Context, exec: any, systemPrompt: string, userText: string): Promise<string> {
+  const provider = exec.agent?.options?.provider
+  const model = exec.agent?.options?.model
+  if (!provider || !model) throw new Error('无法获取当前模型配置（provider/model）')
+
+  const messages = [
+    createUserMessage({
+      content: [{ type: 'text', text: userText }],
+      source: { kind: 'plugin', plugin: 'dsh-data-extractor' },
+    }),
+  ]
+
+  const stream = ctx.llm.stream({ provider, model, messages, system: systemPrompt })
+  let result = ''
+  for await (const chunk of stream) {
+    if (chunk.type === 'text-delta' && chunk.text) result += chunk.text
+  }
+  return result.trim()
+}
+
 export function apply(ctx: Context) {
   ctx.tools.register(defineTool({
     name: 'extract_data',
@@ -106,16 +127,17 @@ export function apply(ctx: Context) {
     output: {
       schema: {
         type: 'object',
+        additionalProperties: true,
         properties: {
-          data: { type: 'object' },
+          data: { type: 'object', additionalProperties: true },
           output_format: { type: 'string' },
           output: { type: 'string' },
           missing_fields: { type: 'array', items: { type: 'string' } },
         },
       },
-      render: (_a, v) => [{ type: 'text', text: v.output }],
+      render: (_a, v) => [{ type: 'text', text: v.output ?? '' }],
     },
-    async execute(args) {
+    async execute(args, exec) {
       const text = toStr(args.text, '').trim()
       if (!text) throw new Error('text 不能为空')
 
@@ -129,22 +151,16 @@ export function apply(ctx: Context) {
       }
       if (!Object.keys(fields).length) throw new Error('fields 不能为空对象')
 
-      const format = (FORMATS as readonly string[]).includes(args.output_format) ? args.output_format : 'json'
+      const format = (FORMATS as readonly string[]).includes(String(args.output_format)) ? String(args.output_format) : 'json'
 
       const fieldLines = Object.entries(fields)
         .map(([key, desc]) => `- "${key}"：${toStr(desc, key)}`)
         .join('\n')
 
-      const messages = [
-        { role: 'system' as const, content: buildSystemPrompt(fieldLines) },
-        { role: 'user' as const, content: `待提取字段：\n${JSON.stringify(fields, null, 2)}\n\n原始文本：\n${text}` },
-      ]
+      const systemPrompt = buildSystemPrompt(fieldLines)
+      const userText = `待提取字段：\n${JSON.stringify(fields, null, 2)}\n\n原始文本：\n${text}`
 
-      const stream = await ctx.llm.chat({ messages })
-      let raw = ''
-      for await (const chunk of stream) {
-        if (chunk.content) raw += chunk.content
-      }
+      const raw = await callLlm(ctx, exec, systemPrompt, userText)
 
       const data = extractJson(raw)
       if (data === null) throw new Error('未能从模型输出中解析出结构化数据')
@@ -161,7 +177,7 @@ export function apply(ctx: Context) {
       })
 
       return {
-        data: data as object,
+        data: data as any,
         output_format: format,
         output: formatOutput(data, format),
         missing_fields: missingFields,
