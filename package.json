@@ -1,0 +1,29 @@
+{
+  "name": "dsh-data-extractor",
+  "version": "0.1.0",
+  "description": "结构化数据提取：从非结构化文本中提取指定字段并输出JSON/CSV/表格",
+  "type": "module",
+  "main": "index.js",
+  "files": ["index.js", "cordis.patch.yml"],
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "dependencies": {},
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "typescript": "^5.5.0"
+  },
+  "keywords": ["dsh-plugin", "data-extraction", "structured-data", "csv"],
+  "license": "MIT"
+}
