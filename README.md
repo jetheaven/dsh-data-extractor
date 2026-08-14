@@ -1,61 +1,61 @@
 # dsh-data-extractor
 
-> DeepSeek Harness 插件：结构化数据提取
+> DeepSeek Harness 结构化数据提取插件 — 从非结构化文本中精准提取信息
 
-## 功能
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![DSH Plugin](https://img.shields.io/badge/DSH-Plugin-blue)](https://github.com/deepseek-ai/deepseek-harness)
 
-- 从非结构化文本中提取指定字段（姓名、公司、电话、邮箱、订单号等）
-- 支持输出 **JSON / CSV / 表格** 三种格式
-- 自动标记**缺失字段**（文本中未出现的信息）
-- 支持多条记录提取（如多个联系人、多笔订单，输出为数组）
+## ✨ 功能
 
-适合：从邮件、聊天记录、简历、名片、报表文本中批量提取结构化数据。
+- **自定义字段提取**：指定要提取的字段名和说明，AI自动识别
+- **三种输出格式**：JSON、CSV、Markdown表格
+- **批量记录支持**：自动识别文本中的多条记录（如多个联系人）
+- **精准不编造**：只提取文本中实际存在的信息，缺失字段设为null
+- **适用场景**：
+  - 简历/名片信息提取
+  - 合同关键条款提取
+  - 订单/发票信息结构化
+  - 新闻/报告关键数据提取
+  - 客户资料整理
 
-## 安装
-
-```bash
-dsh plugin add dsh-data-extractor
-```
-
-或在 DSH profile 的 bundles 中手动添加。
-
-## 使用
-
-对话式：
-
-```
-从这段话中提取联系人信息：李雷是XX公司CEO，电话13800000000，邮箱 lilei@example.com
-字段：{"name":"姓名","company":"公司","phone":"电话","email":"邮箱"}
-```
-
-工具调用：
-
-```json
-{
-  "name": "extract_data",
-  "arguments": {
-    "text": "李雷是XX公司CEO，电话13800000000，邮箱 lilei@example.com",
-    "fields": "{\"name\":\"姓名\",\"company\":\"公司\",\"phone\":\"电话\",\"email\":\"邮箱\"}",
-    "output_format": "json"
-  }
-}
-```
-
-## 参数说明
-
-| 参数 | 必填 | 默认值 | 说明 |
-|------|------|--------|------|
-| text | 是 | - | 要提取信息的原始文本 |
-| fields | 是 | - | 字段描述（JSON对象，键为字段标识、值为含义） |
-| output_format | 否 | json | json / csv / table |
-
-## 开发
+## 📦 安装
 
 ```bash
-pnpm install
-pnpm run build
+dsh plugin add github:jetheaven/dsh-data-extractor
 ```
 
-## License
+## 🚀 使用
+
+```
+从以下文本中提取结构化信息：
+张三，男，32岁，北京大学计算机硕士，现任腾讯高级工程师，月薪45K，联系方式zhangsan@example.com。
+```
+
+指定提取字段：
+```
+从下面文本中提取信息，字段包括：姓名、公司、职位、电话、邮箱：
+张三是腾讯的高级工程师，电话13800138000，邮箱zhangsan@qq.com
+```
+
+### 工具参数
+
+| 参数 | 类型 | 必填 | 说明 |
+|------|------|------|------|
+| `text` | string | ✅ | 原始文本 |
+| `fields` | string | ✅ | JSON格式字段定义，如 `{"name":"姓名","phone":"电话"}` |
+| `format` | string | ❌ | 输出格式：json（默认）/ csv / table |
+
+## 🛠 开发
+
+```bash
+tsc
+dsh plugin add /path/to/dsh-data-extractor
+```
+
+## 💬 社区
+
+DSH 社区插件发布帖：[deepseek-harness/discussions/1381](https://github.com/deepseek-ai/deepseek-harness/discussions/1381)
+
+## 📄 License
 
 MIT
